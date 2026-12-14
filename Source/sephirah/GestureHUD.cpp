@@ -1,16 +1,69 @@
 #include "GestureHUD.h"
 #include "sephirahPlayerController.h"
 #include "Engine/Canvas.h"
+#include "EngineUtils.h"
+#include "TrainingDummy.h"
 
 void AGestureHUD::DrawHUD()
 {
     Super::DrawHUD();
     const auto* PC = Cast<AsephirahPlayerController>(GetOwningPlayerController());
-    if (!Canvas || !PC || !PC->IsGesturePanelVisible()) return;
+    if (!Canvas || !PC) return;
+
+    const auto& Skills = PC->GetSkills();
+    const double Now = GetWorld()->GetTimeSeconds();
+    const float CX = Canvas->SizeX * .5f;
+    const float CY = Canvas->SizeY * .5f;
+    const FLinearColor Back(.012f,.018f,.025f,.88f), Mint(.25f,1,.75f);
+    DrawRect(FLinearColor::White,CX-2,CY-2,4,4);
+    for (TActorIterator<ATrainingDummy> It(GetWorld()); It; ++It)
+    {
+        const int32 HP = It->CurrentHP();
+        DrawRect(Back,CX-116,12,232,33);
+        DrawText(FString::Printf(TEXT("Training Dummy    %d / %d   %s"),HP,Combat::MaxHP,
+            HP ? TEXT("") : TEXT("Respawning")), FLinearColor::White,CX-108,15);
+        DrawRect(Mint,CX-108,36,216.f*HP/Combat::MaxHP,4);
+        break;
+    }
+    if (Now < Skills.FeedbackUntil())
+    {
+        DrawRect(Back,CX-148,Canvas->SizeY-46,296,28);
+        DrawText(Skills.Feedback(),FLinearColor::White,CX-136,Canvas->SizeY-40);
+    }
+    if (!PC->IsGesturePanelVisible()) return;
+
+    const auto& Last = Skills.LastCast();
+    const float Right = Canvas->SizeX - 294.f;
+    float Line = 68;
+    auto Stat = [&](const FString& Text)
+    {
+        DrawText(Text,Mint,Right,Line);
+        Line += 18;
+    };
+    DrawRect(Back,Right-10,62,292,18*(10+Last.Hits.Num()));
+    Stat(FString::Printf(TEXT("Recognized   %s"),UTF8_TO_TCHAR(Gesture::Name(PC->GetGestureResult().action))));
+    for (auto* S : {&Combat::Basic, &Combat::Spin})
+    {
+        const double CD = Skills.Remaining(*S,Now);
+        Stat(FString::Printf(TEXT("%s   %s   %.2f / %.2f s"),S->Id, CD>0 ? TEXT("CD") : TEXT("ready"), CD, S->Cooldown));
+    }
+    Stat(TEXT("Last cast   ") + FString(Last.Skill ? Last.Skill->Id : TEXT("-")));
+    if (Last.Skill)
+    {
+        Stat(Last.Id.ToString());
+        Stat(FString::Printf(TEXT("%s   %.0f cm   %.0f deg"), Last.Skill->Area == Combat::EArea::Cone ?
+            TEXT("Cone") : TEXT("Sphere"), Last.Skill->RangeCm,Last.Skill->TotalAngle));
+        Stat(Last.Skill->Area == Combat::EArea::Cone ?
+            FString::Printf(TEXT("Start view   %.3f   %.3f   %.3f"),Last.Direction.X,Last.Direction.Y,Last.Direction.Z) :
+            FString(TEXT("Direction   all")));
+        Stat(FString::Printf(TEXT("In range %d    Hit %d    Damage %d"),Last.Candidates,Last.Hits.Num(),Last.TotalDamage));
+        for (const FString& Hit : Last.Hits) Stat(Hit);
+        Stat(Skills.Feedback());
+    }
 
     const auto& F = PC->GetGestureFeatures();
-    DrawRect(FLinearColor(0.012f,0.018f,0.025f,0.92f),12,12,445,336);
-    float Y = 17;
+    DrawRect(Back,12,62,340,336);
+    float Y = 67;
     auto Row = [&](const FString& Text)
     {
         DrawText(Text,FLinearColor::White,22,Y);
@@ -53,5 +106,5 @@ void AGestureHUD::DrawHUD()
         }
     };
     Plot(PC->GetGesturePath(),22,TEXT("Raw mouse (counts)"),FLinearColor(0.2f,0.86f,1));
-    Plot(F.projection,231,TEXT("Fitted plane (cm)"),FLinearColor(1,0.74f,0.32f));
+    Plot(F.projection,190,TEXT("Fitted plane (cm)"),FLinearColor(1,0.74f,0.32f));
 }

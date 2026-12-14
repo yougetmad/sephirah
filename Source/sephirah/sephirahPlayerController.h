@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
-#include "Gestures/Gesture.h"
+#include "Combat/SkillExecutor.h"
 #include "sephirahPlayerController.generated.h"
 
 class UInputMappingContext;
@@ -31,6 +31,7 @@ public:
     virtual void UpdateCameraManager(float DeltaSeconds) override;
     virtual void OnUnPossess() override;
 
+    const Combat::FSkillExecutor& GetSkills() const { return Skills; }
     bool IsGesturePanelVisible() const { return bGesturePanel; }
     bool IsCapturingGesture() const { return bCapturing; }
     const Gesture::Path& GetGesturePath() const { return Points; }
@@ -56,6 +57,7 @@ private:
     void SampleCamera(double Timestamp);
     void FinishCapture();
     void CancelGesture();
+    Combat::FSkillExecutor Skills;
     Gesture::Settings GestureConfig;
     Gesture::Path Points;
     FVector2D PendingDelta = FVector2D::ZeroVector;

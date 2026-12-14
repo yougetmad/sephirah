@@ -173,6 +173,8 @@ void AsephirahPlayerController::FinishCapture()
     LastResult = Gesture::Recognize(Features, GetGestureProfile(), GestureConfig);
     if (*LastResult.reason) LastFailure = UTF8_TO_TCHAR(LastResult.reason);
     bCapturing = bReleasePending = false;
+    if (APawn* Caster = GetPawn())
+        Skills.Execute(*Caster, Combat::Resolve(LastResult.action), GetStartViewDirection(), bGesturePanel);
 }
 
 void AsephirahPlayerController::PreProcessInput(float DeltaTime, bool bGamePaused)
