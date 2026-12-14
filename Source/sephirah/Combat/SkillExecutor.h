@@ -20,6 +20,7 @@ struct FCastRecord
 class FSkillExecutor
 {
 public:
+    TDelegate<void(FGuid)> OnSpinActivated;
     bool Execute(APawn& Pawn, const FSkillDefinition* Skill, FVector StartView, bool bDebug);
     double Remaining(const FSkillDefinition& Skill, double Now) const;
     const FCastRecord& LastCast() const { return Last; }

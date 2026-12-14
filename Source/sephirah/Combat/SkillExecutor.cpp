@@ -96,6 +96,7 @@ bool FSkillExecutor::Execute(APawn& Pawn, const FSkillDefinition* Skill, FVector
     UE_LOG(Logsephirah, Log, TEXT("%s %s direction=%s candidates=%d %s"), *Last.Id.ToString(), *Message,
         *Last.Direction.ToString(), Last.Candidates, *FString::Join(Last.Hits, TEXT(", ")));
     DrawCast(World, Last, bDebug);
+    if (Skill == &Spin) OnSpinActivated.ExecuteIfBound(Last.Id);
     return true;
 }
 }

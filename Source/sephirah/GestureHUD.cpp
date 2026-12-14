@@ -30,6 +30,18 @@ void AGestureHUD::DrawHUD()
         DrawRect(Back,CX-148,Canvas->SizeY-46,296,28);
         DrawText(Skills.Feedback(),FLinearColor::White,CX-136,Canvas->SizeY-40);
     }
+    const auto& Progress = PC->GetSpinProgress();
+    auto Banner = [&](const FString& Text, float Top, float Opacity = 1.f)
+    {
+        float W = 0, H = 0;
+        GetTextSize(Text,W,H,nullptr,1.25f);
+        DrawRect(FLinearColor(.01f,.04f,.06f,.9f*Opacity),CX-W/2-14,Top,W+28,28);
+        DrawText(Text,FLinearColor(.4f,1,.82f,Opacity),CX-W/2,Top+4,nullptr,1.25f);
+    };
+    if (PC->NearStation()) Banner(TEXT("[E]  训练设施"),Canvas->SizeY-80);
+    if (Progress.Training()) Banner(Progress.ProgressText(),Canvas->SizeY-112);
+    if (Now < PC->GetToastUntil())
+        Banner(PC->GetToast(),Canvas->SizeY-144,FMath::Min(1.,(PC->GetToastUntil()-Now)*3));
     if (!PC->IsGesturePanelVisible()) return;
 
     const auto& Last = Skills.LastCast();
@@ -40,7 +52,11 @@ void AGestureHUD::DrawHUD()
         DrawText(Text,Mint,Right,Line);
         Line += 18;
     };
-    DrawRect(Back,Right-10,62,292,18*(10+Last.Hits.Num()));
+    DrawRect(Back,Right-10,62,292,18*(13+Last.Hits.Num()));
+    Stat(FString::Printf(TEXT("SpinSlash   %s"),Progress.Name()));
+    Stat(FString::Printf(TEXT("Training   %s   %d/%d"),Progress.Training()?TEXT("active"):TEXT("off"),
+        Progress.Count(),Combat::RequiredSpins));
+    Stat(FString(TEXT("Change   ")) + Progress.Reason());
     Stat(FString::Printf(TEXT("Recognized   %s"),UTF8_TO_TCHAR(Gesture::Name(PC->GetGestureResult().action))));
     for (auto* S : {&Combat::Basic, &Combat::Spin})
     {
@@ -70,7 +86,7 @@ void AGestureHUD::DrawHUD()
         Y += 17;
     };
     Row(FString::Printf(TEXT("Capture: %s    Profile: %s"),PC->IsCapturingGesture()?TEXT("active"):TEXT("idle"),
-        PC->GetGestureProfile()==Gesture::Profile::Strict?TEXT("Strict"):TEXT("Relaxed")));
+        PC->GetGestureProfile()==Gesture::Profile::Strict?TEXT("Strict"):TEXT("Lenient")));
     Row(FString::Printf(TEXT("Time %.3f s    Raw 2D %d    Valid 3D %d"),F.duration,
         static_cast<int>(PC->GetGesturePath().size()),F.sampleCount));
     Row(FString::Printf(TEXT("3D length %.2f cm    End distance %.2f cm"),F.pathLength,F.endpointDistance));

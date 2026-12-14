@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
 #include "Combat/SkillExecutor.h"
+#include "Combat/SkillProgress.h"
 #include "sephirahPlayerController.generated.h"
 
 class UInputMappingContext;
@@ -54,6 +55,7 @@ public:
     Gesture::Profile GetGestureProfile() const;
 
 private:
+    friend class FSpinProgressSequence;
     void SampleCamera(double Timestamp);
     void FinishCapture();
     void CancelGesture();
@@ -71,10 +73,18 @@ private:
     Gesture::Result LastResult;
     FString LastFailure;
 
-    // P1 tuning only. No progression state.
-    UPROPERTY(Config, EditDefaultsOnly, Category="Gesture")
-    bool bRelaxedProfile = false;
+public:
+    const Combat::FSpinProgress& GetSpinProgress() const { return Progress; }
+    bool NearStation() const;
+    const FString& GetToast() const { return Toast; }
+    double GetToastUntil() const { return ToastUntil; }
 
+private:
+    void NotifyProgress(FString Text);
+    Combat::FSpinProgress Progress;
+    TWeakObjectPtr<AActor> Station;
+    FString Toast;
+    double ToastUntil = 0;
 protected:
 
 	/** Input Mapping Contexts */

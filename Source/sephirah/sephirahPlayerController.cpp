@@ -3,6 +3,10 @@
 
 #include "sephirahPlayerController.h"
 #include "InputKeyEventArgs.h"
+#include "EngineUtils.h"
+#include "Engine/TargetPoint.h"
+#include "Engine/StaticMesh.h"
+#include "Components/StaticMeshComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
 #include "InputMappingContext.h"
@@ -20,6 +24,28 @@ AsephirahPlayerController::AsephirahPlayerController()
 void AsephirahPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
+
+    Skills.OnSpinActivated.BindWeakLambda(this, [this](FGuid Id)
+    {
+        NotifyProgress(Progress.Activated(Id));
+    });
+    if (IsLocalPlayerController() && GetWorld()->GetMapName().EndsWith(TEXT("Lvl_ActionCheckTraining")))
+    {
+        // The P0 room has one TargetPoint. Actor labels are editor-only.
+        for (TActorIterator<ATargetPoint> It(GetWorld()); It; ++It)
+        {
+            Station = *It;
+            It->SetActorHiddenInGame(false);
+            auto* Pillar = NewObject<UStaticMeshComponent>(*It);
+            Pillar->SetupAttachment(It->GetRootComponent());
+            Pillar->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Pillar->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder")));
+            Pillar->SetRelativeLocation(FVector(0,0,75));
+            Pillar->SetRelativeScale3D(FVector(.65,.65,1.5));
+            Pillar->RegisterComponent();
+            break;
+        }
+    }
 
 	
 	// only spawn touch controls on local player controllers
@@ -78,13 +104,33 @@ bool AsephirahPlayerController::ShouldUseTouchControls() const
 
 Gesture::Profile AsephirahPlayerController::GetGestureProfile() const
 {
-    return bRelaxedProfile ? Gesture::Profile::Relaxed : Gesture::Profile::Strict;
+    return Progress.Profile();
+}
+
+bool AsephirahPlayerController::NearStation() const
+{
+    return Station.IsValid() && GetPawn() &&
+        FVector::DistSquared(GetPawn()->GetNavAgentLocation(), Station->GetActorLocation())
+            <= FMath::Square(Combat::StationRadius);
+}
+
+void AsephirahPlayerController::NotifyProgress(FString Text)
+{
+    if (Text.IsEmpty()) return;
+    Toast = MoveTemp(Text);
+    ToastUntil = GetWorld()->GetTimeSeconds() + Combat::ToastSeconds;
+    UE_LOG(Logsephirah, Log, TEXT("SpinSlash %s: %s"), Progress.Name(), *Toast);
 }
 
 bool AsephirahPlayerController::InputKey(const FInputKeyEventArgs& Params)
 {
     if (IsLocalPlayerController() && GetPawn() && !IsPaused())
     {
+        if (Params.Key == EKeys::E && Params.Event == IE_Pressed && NearStation())
+        {
+            NotifyProgress(Progress.Interact());
+            return true;
+        }
         if (Params.Key == EKeys::F3 && Params.Event == IE_Pressed)
         {
             bGesturePanel = !bGesturePanel;
@@ -207,5 +253,6 @@ void AsephirahPlayerController::FlushPressedKeys()
 void AsephirahPlayerController::OnUnPossess()
 {
     CancelGesture();
+    Progress.StopTraining();
     Super::OnUnPossess();
 }

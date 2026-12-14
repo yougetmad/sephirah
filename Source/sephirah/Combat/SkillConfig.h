@@ -21,5 +21,8 @@ inline constexpr int32 MaxHP = 100;
 inline constexpr double TargetHeight = 96;
 inline constexpr float FlashSeconds = .14f;
 inline constexpr float RespawnSeconds = 1.5f;
+inline constexpr double StationRadius = 200;
+inline constexpr int32 RequiredSpins = 2;
+inline constexpr double ToastSeconds = 2.6;
 inline constexpr float FeedbackSeconds = .85f;
 }

@@ -1,6 +1,6 @@
 # 动作检定原型：详细设计文档（供 Codex 实现）
 
-**文档版本：** v0.2（P1.1）
+**文档版本：** v0.3（P3）
 **目标：** 构建一个可运行、可测试的第一人称近战战斗原型，用最小成本验证“自由动作 → 动作检定 → 技能效果”的核心循环。  
 **优先级：** 可玩、反馈清晰、参数可调、代码结构可扩展；不追求最终美术品质。
 
@@ -255,9 +255,11 @@
 
 ## 7. 发现与正式掌握流程
 
+未发现（Undiscovered）时也能按住左键水平转一圈并松开发动回旋斩。首次通过 Strict 且成功激活即发现，空挥也算。已发现（Discovered）仍用 Strict。到出生方向左前方的圆柱旁（200 cm 内）按 E 开训，离开后也能练习。再实际完成两次严格回旋斩，每次间隔至少 1 秒以避开冷却。失败和冷却拦截不计次、不扣进度。掌握（Mastered）后才切换到 Lenient，仍需三维回旋动作，短按只出普通斩击。进度只在本局玩家控制器内存中保留。
+
 ### 7.1 自动发现
 
-当玩家第一次通过严格的回旋斩检定：
+当玩家第一次通过严格的回旋斩检定、通过冷却检查并成功激活技能时（不要求命中）：
 
 1. 本次回旋斩照常执行，不能因为玩家未学习而取消效果。
 2. 将 `spin_slash` 状态设为 `Discovered`。
@@ -350,8 +352,8 @@
 
 至少包含：
 
-- `discovered: bool`
-- `mastered: bool`
+- `state: ESkillProgressState`
+- `trainingActive: bool`
 - `trainingSuccessCount: int`
 
 不要让 `mastered` 自动决定能否施放技能；它只影响回旋斩检定档位和说明反馈。
@@ -369,7 +371,7 @@ OnReleaseAfterFinalCameraUpdate:
 
     if IsTap(features):
         result = BasicSlash
-    else if IsSpinSlash(features, currentSkillProgress.mastered):
+    else if IsSpinSlash(features, state == Mastered and not trainingActive):
         result = SpinSlash
     else if IsClearSwipe(features):
         result = BasicSlash
@@ -387,14 +389,15 @@ ExecuteSpinSlash:
     query targets in configured radius
     apply damage once per target
 
-    if not discovered:
-        discovered = true
+    if state == Undiscovered:
+        state = Discovered
         show discovery toast
 
-    if training mode active:
+    else if training mode active:
         trainingSuccessCount += 1
         if trainingSuccessCount >= required successes:
-            mastered = true
+            state = Mastered
+            trainingActive = false
             show mastery toast
 ```
 
