@@ -90,7 +90,7 @@ Features Analyze(const SpatialPath& points, double seconds, double rawCounts, co
     if (samples.size()<3) return f;
 
     // Uniform arc-length probes prevent slow portions of a loop biasing the fit.
-    constexpr int intervals=128;
+    constexpr int intervals=Settings::fitIntervals;
     SpatialPath probes;
     Vec center{};
     size_t edge=1;

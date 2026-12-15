@@ -154,8 +154,20 @@ public:
                 Dummy.GetActorLocation().Equals(Spawn));
             Shot(TEXT("P21-Respawn.png"));
         }
+        if (Frame==43)
+        {
+            Pawn.SetActorLocation(Dummy.CombatPoint() - FVector(250,0,0));
+            Combat::FSkillExecutor Edge;
+            Test.TestTrue(TEXT("Spin at 250 once"),Edge.Execute(Pawn,&Combat::Spin,FVector::ForwardVector,false)
+                && Edge.LastCast().Hits.Num()==1 && Dummy.Health==70);
+            WaitUntil = Now + 1.65;
+        }
         if (Frame==44)
         {
+            if (Now < WaitUntil) return false;
+            int32 Count = 0;
+            for (TActorIterator<ATrainingDummy> Target(World); Target; ++Target) ++Count;
+            Test.TestTrue(TEXT("No secondary reset or duplicate dummy"),Count==1 && Dummy.Health==70);
             Key(EKeys::F3,IE_Pressed,1);
             Key(EKeys::F3,IE_Released,0);
             return true;

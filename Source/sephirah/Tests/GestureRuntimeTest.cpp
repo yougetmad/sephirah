@@ -105,6 +105,31 @@ public:
             Key(EKeys::F3,IE_Pressed,1);
             Key(EKeys::F3,IE_Released,0);
             Test.TestFalse(TEXT("F3 closes panel"),PC->IsGesturePanelVisible());
+            Key(EKeys::LeftMouseButton,IE_Pressed,1);
+            Key(EKeys::MouseX,IE_Axis,25);
+            Key(EKeys::MouseX,IE_Axis,-25);
+        }
+        if (Frame==54)
+        {
+            Key(EKeys::LeftMouseButton,IE_Released,0);
+            Key(EKeys::LeftMouseButton,IE_Released,0);
+        }
+        if (Frame==56)
+        {
+            const auto& F = PC->GetGestureFeatures();
+            Test.TestTrue(TEXT("Opposite packets retain counts without synthetic turn"),
+                F.rawCounts==50 && F.pathLength<1 && PC->GetGestureResult().action==Gesture::Action::None);
+            const FGuid Previous = PC->GetSkills().LastCast().Id;
+            Key(EKeys::LeftMouseButton,IE_Pressed,1);
+            Key(EKeys::LeftMouseButton,IE_Released,0);
+            Key(EKeys::Escape,IE_Pressed,1);
+            Key(EKeys::Escape,IE_Released,0);
+            Test.TestTrue(TEXT("Escape clears pending release"),!PC->IsCapturingGesture() &&
+                PC->GetSkills().LastCast().Id==Previous && !PC->IsLookInputIgnored());
+            Key(EKeys::LeftMouseButton,IE_Pressed,1);
+            PC->UnPossess();
+            Test.TestTrue(TEXT("Unpossess cancels without input locks"),!PC->IsCapturingGesture() &&
+                !PC->IsMoveInputIgnored() && !PC->IsLookInputIgnored());
             return true;
         }
         ++Frame;

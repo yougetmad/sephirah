@@ -30,9 +30,9 @@ static void DrawCast(UWorld* World, const FCastRecord& Cast, bool bDebug)
     for (int32 I = 0; I <= 64; ++I)
     {
         const double A = Half * (I / 32.0 - 1);
-        const FVector Point = Center + (Axis * FMath::Cos(A) + Side * FMath::Sin(A)) * (S.RangeCm * .72)
+        const FVector Point = Center + (Axis * FMath::Cos(A) + Side * FMath::Sin(A)) * (S.RangeCm * (bCone ? BasicArcFraction : SpinArcFraction))
             + FVector::UpVector * (bCone ? 24 * FMath::Sin(A) : 0);
-        if (I) DrawDebugLine(World, Previous, Point, S.Color, false, S.ArcSeconds, 0, 4.f);
+        if (I) DrawDebugLine(World, Previous, Point, S.Color, false, S.ArcSeconds, 0, bCone ? 4.f : 8.f);
         Previous = Point;
     }
     if (!bDebug) return;

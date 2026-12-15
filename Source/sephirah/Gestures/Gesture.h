@@ -19,6 +19,9 @@ struct SpinLimits
 
 struct Settings
 {
+    // Horizontal loops shrink by cos(pitch). Never extrapolate missing views.
+    static constexpr float minPitch = -70.f, maxPitch = 80.f;
+    static constexpr int fitIntervals = 128;
     double radiusCm = 100, minSpacing = 0.25;
     int maxPoints = 8192;
     double tapTime = 0.18, tapRawCounts = 18;

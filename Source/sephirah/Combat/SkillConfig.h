@@ -17,6 +17,8 @@ struct FSkillDefinition
 
 inline const FSkillDefinition Basic{TEXT("basic_slash"), 1, 1, 10, EArea::Cone, 200, 100, .25, .16f, FColor(100,230,255)};
 inline const FSkillDefinition Spin{TEXT("spin_slash"), 3, 3, 30, EArea::Sphere, 250, 360, 1, .32f, FColor(255,174,52)};
+inline constexpr double BasicArcFraction = .72, SpinArcFraction = 1.;
+inline constexpr double ToastFadeSeconds = 1. / 3.;
 inline constexpr int32 MaxHP = 100;
 inline constexpr double TargetHeight = 96;
 inline constexpr float FlashSeconds = .14f;

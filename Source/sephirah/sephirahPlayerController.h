@@ -30,6 +30,7 @@ public:
     virtual void FlushPressedKeys() override;
     virtual void PreProcessInput(float DeltaTime, bool bGamePaused) override;
     virtual void UpdateCameraManager(float DeltaSeconds) override;
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
     virtual void OnUnPossess() override;
 
     const Combat::FSkillExecutor& GetSkills() const { return Skills; }

@@ -34,7 +34,7 @@ public:
         if (bTraining) return ProgressText();
         bTraining = true;
         LastChange = TEXT("Station: training started");
-        return Successes ? ProgressText() : FString(TEXT("开始回旋斩训练：成功完成两次回旋斩即可掌握。"));
+        return Successes ? ProgressText() : FString::Printf(TEXT("开始回旋斩训练：成功完成 %d 次回旋斩即可掌握。"), RequiredSpins);
     }
 
     FString ProgressText() const

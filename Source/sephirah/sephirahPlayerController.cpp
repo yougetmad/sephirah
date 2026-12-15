@@ -124,6 +124,13 @@ void AsephirahPlayerController::NotifyProgress(FString Text)
 
 bool AsephirahPlayerController::InputKey(const FInputKeyEventArgs& Params)
 {
+    if (Params.Key == EKeys::Escape && Params.Event == IE_Pressed)
+        CancelGesture();
+    if ((Params.Key == EKeys::MouseX || Params.Key == EKeys::MouseY) && !FMath::IsFinite(Params.AmountDepressed))
+    {
+        CancelGesture();
+        return true;
+    }
     if (IsLocalPlayerController() && GetPawn() && !IsPaused())
     {
         if (Params.Key == EKeys::E && Params.Event == IE_Pressed && NearStation())
@@ -152,7 +159,7 @@ bool AsephirahPlayerController::InputKey(const FInputKeyEventArgs& Params)
                 bCapturing = true;
                 SampleCamera(StartTime);
             }
-            else if (bCapturing && Params.Event == IE_Released)
+            else if (bCapturing && !bReleasePending && Params.Event == IE_Released)
             {
                 LastDuration = FPlatformTime::Seconds() - StartTime;
                 bReleasePending = true;
@@ -226,7 +233,7 @@ void AsephirahPlayerController::FinishCapture()
 void AsephirahPlayerController::PreProcessInput(float DeltaTime, bool bGamePaused)
 {
     Super::PreProcessInput(DeltaTime, bGamePaused);
-    if (bGamePaused) CancelGesture();
+    if (bGamePaused || !GetPawn()) CancelGesture();
 }
 
 void AsephirahPlayerController::CancelGesture()
@@ -248,6 +255,12 @@ void AsephirahPlayerController::FlushPressedKeys()
 {
     CancelGesture();
     Super::FlushPressedKeys();
+}
+
+void AsephirahPlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+    CancelGesture();
+    Super::EndPlay(EndPlayReason);
 }
 
 void AsephirahPlayerController::OnUnPossess()

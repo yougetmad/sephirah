@@ -122,5 +122,73 @@ int main()
     auto reverse=retrace;
     retrace.insert(retrace.end(),reverse.rbegin(),reverse.rend());
     check("horizontal retrace on sphere",classify(retrace,0.8,Profile::Relaxed)==Action::WeakFeint);
+    // Only one strict gate may fail. Relaxing that gate alone must suffice.
+    auto boundary = [&](const char* label, const SpatialPath& path, double seconds, auto field)
+    {
+        auto f=Analyze(path,seconds,500,config);
+        Settings one=config;
+        one.strict.*field=config.relaxed.*field;
+        std::cout << "t=" << seconds << " n=" << f.sampleCount << " len=" << f.pathLength
+            << " turn=" << f.signedAngularTravel << " close=" << f.closureRatio
+            << " dir=" << f.directionConsistency << " cv=" << f.radiusVariation
+            << " aspect=" << f.fittedPlaneAspectRatio << " err=" << f.planarityError << " ";
+        check(label,Recognize(f,Profile::Strict,config).action!=Action::SpinSlash &&
+            Recognize(f,Profile::Relaxed,config).action==Action::SpinSlash &&
+            Recognize(f,Profile::Strict,one).action==Action::SpinSlash);
+    };
+    boundary("slow",Arc(360),1.5,&SpinLimits::maxTime);
+    boundary("fast",Arc(360),.27,&SpinLimits::minTime);
+    boundary("short",Arc(360,7.2,7.2),.8,&SpinLimits::minLength);
+    boundary("few points",yawLoop(0,360,8),.8,&SpinLimits::minSamples);
+    boundary("ripple",rippled,.8,&SpinLimits::maxPlanarityError);
+    boundary("aspect",Arc(360,72,50),.8,&SpinLimits::maxAspect);
+    auto folded=Arc(360);
+    folded.insert(folded.begin()+49,folded[36]);
+    boundary("reversal",folded,.8,&SpinLimits::minConsistency);
+    auto uneven=Arc(360);
+    for (size_t i=0;i<uneven.size();++i)
+    {
+        double scale=1+.27*std::cos(8*std::acos(-1.)*i/96);
+        uneven[i].x*=scale;
+        uneven[i].y*=scale;
+    }
+    boundary("radius",uneven,.8,&SpinLimits::maxRadiusVariation);
+    // An ordinary circular arc couples endpoint distance and angle. Pull
+    // both tips inward for travel, or shorten just one tip for closure.
+    auto tips=Arc(302);
+    for (int i=0;i<6;++i)
+        for (int j : {i,96-i})
+        {
+            tips[j].x*=.54+.076*i;
+            tips[j].y*=.54+.076*i;
+        }
+    boundary("turn",tips,.8,&SpinLimits::minDegrees);
+    auto gap=Arc(360);
+    gap.back().x=16;
+    boundary("closure",gap,.8,&SpinLimits::maxClosure);
+    for (double pitch : {0.,45.,75.,85.,87.,90.})
+    {
+        auto path=yawLoop(pitch,360,96);
+        std::cout << "pitch=" << pitch << " length=" << Analyze(path,.8,500,config).pathLength << " ";
+        check("pitch limit",(classify(path,.8)==Action::SpinSlash)==(pitch<=85));
+    }
+    for (int fps : {5,15,30,60,120,240})
+    {
+        auto path=yawLoop(0,360,fps*4/5);
+        std::cout << "fps=" << fps << " ";
+        check("0.8s camera sampling",(classify(path,.8)==Action::SpinSlash)==(fps>=15));
+    }
+    // Hypothetical effective degrees/count, not a hardware measurement.
+    for (double dpi : {400.,800.,1600.})
+    {
+        double gain=360/dpi;
+        auto action=[&](double g){return Recognize(Analyze(yawLoop(0,dpi*g,48),.8,dpi,config),
+            Profile::Strict,config).action;};
+        check("one inch calibrated vs half gain",action(gain)==Action::SpinSlash &&
+            action(gain*.5)!=Action::SpinSlash);
+    }
+    check("tiny non-tap",classify({{0,0},{1,1}},1e-6)==Action::None);
+    check("overlong hold",classify(Arc(360),86400,Profile::Relaxed)==Action::WeakFeint);
+    check("sample budget inclusive",Analyze(SpatialPath(config.maxPoints),.8,0,config).valid);
     return failures ? 1 : 0;
 }

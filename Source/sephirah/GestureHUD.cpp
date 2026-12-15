@@ -25,6 +25,13 @@ void AGestureHUD::DrawHUD()
         DrawRect(Mint,CX-108,36,216.f*HP/Combat::MaxHP,4);
         break;
     }
+    if (!PC->IsGesturePanelVisible())
+    {
+        const float X = Canvas->SizeX - 224.f;
+        DrawRect(Back,X,12,212,46);
+        DrawText(TEXT("WASD 移动   鼠标观察   E 训练"),Mint,X+8,15);
+        DrawText(TEXT("左键轻点或按住挥动后松开"),FLinearColor::White,X+8,35);
+    }
     if (Now < Skills.FeedbackUntil())
     {
         DrawRect(Back,CX-148,Canvas->SizeY-46,296,28);
@@ -38,10 +45,11 @@ void AGestureHUD::DrawHUD()
         DrawRect(FLinearColor(.01f,.04f,.06f,.9f*Opacity),CX-W/2-14,Top,W+28,28);
         DrawText(Text,FLinearColor(.4f,1,.82f,Opacity),CX-W/2,Top+4,nullptr,1.25f);
     };
-    if (PC->NearStation()) Banner(TEXT("[E]  训练设施"),Canvas->SizeY-80);
-    if (Progress.Training()) Banner(Progress.ProgressText(),Canvas->SizeY-112);
+    FString Prompt = Progress.Training() ? Progress.ProgressText() : FString();
+    if (PC->NearStation()) Prompt += TEXT("   [E] 训练设施");
+    if (!Prompt.IsEmpty()) Banner(Prompt,Canvas->SizeY-78);
     if (Now < PC->GetToastUntil())
-        Banner(PC->GetToast(),Canvas->SizeY-144,FMath::Min(1.,(PC->GetToastUntil()-Now)*3));
+        Banner(PC->GetToast(),Canvas->SizeY-110,FMath::Min(1.,(PC->GetToastUntil()-Now)/Combat::ToastFadeSeconds));
     if (!PC->IsGesturePanelVisible()) return;
 
     const auto& Last = Skills.LastCast();
@@ -78,7 +86,8 @@ void AGestureHUD::DrawHUD()
     }
 
     const auto& F = PC->GetGestureFeatures();
-    DrawRect(Back,12,62,340,336);
+    const float PlotSize = FMath::Clamp(Canvas->SizeY - 366.f, 48.f, 132.f);
+    DrawRect(Back,12,62,340,204+PlotSize);
     float Y = 67;
     auto Row = [&](const FString& Text)
     {
@@ -87,7 +96,7 @@ void AGestureHUD::DrawHUD()
     };
     Row(FString::Printf(TEXT("Capture: %s    Profile: %s"),PC->IsCapturingGesture()?TEXT("active"):TEXT("idle"),
         PC->GetGestureProfile()==Gesture::Profile::Strict?TEXT("Strict"):TEXT("Lenient")));
-    Row(FString::Printf(TEXT("Time %.3f s    Raw 2D %d    Valid 3D %d"),F.duration,
+    Row(FString::Printf(TEXT("Time %.3f s    Raw %.0f (%d pts)   Valid 3D %d"),F.duration,F.rawCounts,
         static_cast<int>(PC->GetGesturePath().size()),F.sampleCount));
     Row(FString::Printf(TEXT("3D length %.2f cm    End distance %.2f cm"),F.pathLength,F.endpointDistance));
     Row(FString::Printf(TEXT("Straightness %.3f    Closure %.3f"),F.straightness,F.closureRatio));
@@ -110,9 +119,9 @@ void AGestureHUD::DrawHUD()
             Lo={FMath::Min(Lo.x,P.x),FMath::Min(Lo.y,P.y)};
             Hi={FMath::Max(Hi.x,P.x),FMath::Max(Hi.y,P.y)};
         }
-        double Scale=132.0/FMath::Max3(Hi.x-Lo.x,Hi.y-Lo.y,0.001);
+        double Scale=PlotSize/FMath::Max3(Hi.x-Lo.x,Hi.y-Lo.y,0.001);
         auto Screen=[&](Gesture::Point P){return FVector2D(X+72+(P.x-(Hi.x+Lo.x)/2)*Scale,
-            Y+92-(P.y-(Hi.y+Lo.y)/2)*Scale);};
+            Y+26+PlotSize*.5-(P.y-(Hi.y+Lo.y)/2)*Scale);};
         auto Previous=Screen(Points.front());
         for (auto P : Points)
         {

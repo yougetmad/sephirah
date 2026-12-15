@@ -63,6 +63,8 @@ public:
         {
         case 0:
             Test.TestTrue(TEXT("01 initial"), P.State()==State::Undiscovered && !P.Training() && !P.Count());
+            Test.TestTrue(TEXT("Invalid actions cannot discover"),Arc(180)==Action::WeakFeint &&
+                Arc(0)==Action::None && !Last.Skill && P.State()==State::Undiscovered && !P.Count());
             Move(150);
             Key(EKeys::E);
             Test.TestTrue(TEXT("09 hint only"),PC->Toast.Contains(TEXT("尝试")) && P.State()==State::Undiscovered && !P.Training());
@@ -82,6 +84,8 @@ public:
             Move(201);
             Key(EKeys::E);
             Test.TestTrue(TEXT("08 out of reach"),!P.Training());
+            Move(200);
+            Test.TestTrue(TEXT("Station boundary inclusive"),PC->NearStation());
             Move(180);
             Key(EKeys::E);
             Test.TestTrue(TEXT("07 station"),P.Training() && PC->Toast.Contains(TEXT("开始")));
